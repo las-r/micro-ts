@@ -4,7 +4,13 @@
     "description": "A micro interpreter written in TypeScript.",
     "main": "src/main.ts",
     "type": "module",
-    "keywords": ["micro", "typescript"],
+    "keywords": [
+        "micro",
+        "typescript"
+    ],
     "author": "las-r",
-    "license": "MIT"
+    "license": "MIT",
+    "devDependencies": {
+        "@types/node": "^26.6.11"
+    }
 }
