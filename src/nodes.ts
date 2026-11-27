@@ -28,7 +28,7 @@ export const BINOPS: Record<string, (a: any, b: any) => any> = {
 type Env = Record<string, any>
 
 // node base class
-interface Node {
+export interface Node {
     eval(env: Env): any
 }
 
