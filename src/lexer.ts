@@ -1,6 +1,7 @@
 // microts lexer
 // by las-r
 
+// token regex
 const REGEX = new RegExp(
     [
         /(?<COMMENT>\/\/[^\n]*)/.source,
@@ -15,6 +16,7 @@ const REGEX = new RegExp(
     "g"
 )
 
+// token class
 export class Tokens {
     private i = 0
     constructor(private tokens: string[]) {}
@@ -42,6 +44,7 @@ export class Tokens {
     }
 }
 
+// tokenizer
 export function tokenize(code: string): Tokens {
     const tokens: string[] = []
 
