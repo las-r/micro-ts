@@ -156,5 +156,6 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
-# micro
+# micro-ts
 *.mic
+microts.exe
