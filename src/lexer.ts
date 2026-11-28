@@ -18,8 +18,12 @@ const REGEX = new RegExp(
 
 // token class
 export class Tokens {
-    private i = 0
-    constructor(private tokens: string[]) {}
+    tokens!: string[]
+    i = 0
+
+    constructor(tokens: string[]) {
+        Object.assign(this, { tokens })
+    }
 
     canEat(): boolean {
         return this.i < this.tokens.length
@@ -30,17 +34,18 @@ export class Tokens {
         return this.tokens[this.i - 1]
     }
 
-    peek(): string {
-        if (this.i >= this.tokens.length) {
+    peek(off = 0): string {
+        if (this.i + off >= this.tokens.length) {
             return ""
         }
-        return this.tokens[this.i + 1]
+        return this.tokens[this.i + off]
     }
 
     expect(v: string): void {
         if (this.peek() !== v) {
-            throw new SyntaxError(`Expected '${v}', got ${this.peek()}`)
+            throw new SyntaxError(`Expected '${v}', got '${this.peek()}'`)
         }
+        this.eat()
     }
 }
 
