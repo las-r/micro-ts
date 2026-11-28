@@ -52,11 +52,7 @@ function del(a: RV[], i: number): RV[] {
 }
 
 // entry point
-const args = process.argv[1]?.endsWith(".ts") || process.argv[1]?.endsWith(".js")
-    ? process.argv.slice(2)
-    : process.argv.slice(1)
-
-const file = args[0]
+const file = process.argv[2]
 if (!file) {
     console.error("usage: node src/main.ts <file.mic>")
     process.exit(1)
