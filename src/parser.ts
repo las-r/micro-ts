@@ -78,7 +78,7 @@ function parses(tokens: Tokens): Node {
 }
 
 // source
-function parse(tokens: Tokens): Node[] {
+export function parse(tokens: Tokens): Node[] {
     let nodes: Node[] = []
     while (tokens.canEat()) {
         nodes.push(parses(tokens))
