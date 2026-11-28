@@ -26,21 +26,22 @@ export const BINOPS: Record<string, (a: any, b: any) => any> = {
 
 // environment type
 export type Env = Record<string, any>
+export type RV = string | number | RV[]
 
 // node base class
 export interface Node {
-    eval(env: Env): any
+    eval(env: Env): RV | void
 }
 
 // literal
 export class LiteralNode implements Node {
-    v!: any
+    v!: RV
 
-    constructor(v: any) {
+    constructor(v: RV) {
         Object.assign(this, { v })
     }
     
-    eval(env: Env): any {
+    eval(env: Env): RV {
         return this.v
     }
 }
@@ -53,7 +54,7 @@ export class VariableNode implements Node {
         Object.assign(this, { name })
     }
     
-    eval(env: Env): any {
+    eval(env: Env): RV {
         if (Object.hasOwn(env, this.name)) return env[this.name]
         throw new Error(`Undefined variable: '${this.name}'`)
     }
@@ -67,7 +68,7 @@ export class AssignNode implements Node {
         Object.assign(this, { name, value })
     }
 
-    eval(env: Env): any {
+    eval(env: Env): void {
         let value = this.value.eval(env)
         if (Array.isArray(value)) {
             value = [...value]
@@ -85,7 +86,7 @@ export class UnOpNode implements Node {
         Object.assign(this, { op, a })
     }
     
-    eval(env: Env): any {
+    eval(env: Env): RV {
         if (Object.hasOwn(UNOPS, this.op)) {
             return UNOPS[this.op](this.a.eval(env))
         }
@@ -102,7 +103,7 @@ export class BinOpNode implements Node {
         Object.assign(this, { a, op, b })
     }
     
-    eval(env: Env): any {
+    eval(env: Env): RV {
         let a = this.a.eval(env)
         if (this.op == "&&") return Number(a !== 0 && this.b.eval(env) !== 0)
         if (this.op == "||") return Number(a !== 0 || this.b.eval(env) !== 0)
@@ -111,5 +112,57 @@ export class BinOpNode implements Node {
             return BINOPS[this.op](a, b)
         }
         throw new Error(`Unknown binary operator: ${this.op}`)
+    }
+}
+
+// array
+export class ArrayNode implements Node {
+    items!: Node[]
+
+    constructor(items: Node[]) {
+        Object.assign(this, { items })
+    }
+
+    eval(env: Env): RV[] {
+        return this.items.map((i) => i.eval(env) as RV)
+    }
+}
+
+export class IndexNode implements Node {
+    array!: Node
+    index!: Node
+
+    constructor(array: Node, index: Node) {
+        Object.assign(this, { array, index })
+    }
+
+    eval(env: Env): RV {
+        const array = this.array.eval(env)
+        const index = this.index.eval(env)
+        if ((Array.isArray(array) || typeof array === "string") && typeof index === "number") {
+            return array[index]
+        }
+        throw new Error("Invalid index operation")
+    }
+}
+
+export class IndexAssignNode implements Node {
+    array!: Node
+    index!: Node
+    value!: Node
+
+    constructor(array: Node, index: Node, value: Node) {
+        Object.assign(this, { array, index, value })
+    }
+
+    eval(env: Env): void {
+        const array = this.array.eval(env)
+        const index = this.index.eval(env)
+        const value = this.value.eval(env)
+        if (Array.isArray(array) && typeof index === "number" && value !== undefined) {
+            array[index] = Array.isArray(value) ? [...value] : value
+            return
+        }
+        throw new Error("Invalid index assignment")
     }
 }

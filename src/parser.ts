@@ -1,5 +1,10 @@
 import { Tokens } from "./lexer.ts"
-import { UNOPS, BINOPS, type Node, LiteralNode, VariableNode, AssignNode, UnOpNode, BinOpNode } from "./nodes.ts"
+import { 
+    UNOPS, BINOPS, type Node, 
+    LiteralNode, VariableNode, AssignNode, 
+    UnOpNode, BinOpNode, ArrayNode, 
+    IndexNode, IndexAssignNode 
+} from "./nodes.ts"
 
 // microts parser
 // by las-r
@@ -15,7 +20,28 @@ const ESCAPES: Record<string, string> = {
 }
 
 // atom
-function parsea(tokens: Tokens): Node {
+function parsea(tokens: Tokens, index = true): Node {
+    // array
+    if (tokens.peek() === "[") {
+        tokens.eat()
+        const items = []
+        if (tokens.peek() !== "]") {
+            items.push(parsex(tokens))
+            while (tokens.peek() === ",") {
+                tokens.eat()
+                items.push(parsex(tokens))
+            }
+        }
+        tokens.expect("]")
+        let node: Node = new ArrayNode(items)
+        while (index && tokens.peek() === ":") {
+            tokens.eat()
+            const ix = parsea(tokens, false)
+            node = new IndexNode(node, ix)
+        }
+        return node
+    }
+
     // unary ops
     if (Object.hasOwn(UNOPS, tokens.peek())) {
         let op = tokens.peek()
@@ -47,6 +73,14 @@ function parsea(tokens: Tokens): Node {
     } else {
         throw new SyntaxError(`Unexpected token: ${tok}`)
     }
+
+    // indexing
+    while (index && tokens.peek() == ":") {
+        tokens.eat()
+        const iexpr = parsea(tokens, false)
+        node = new IndexNode(node, iexpr)
+    }
+
     return node
 }
 
@@ -70,6 +104,8 @@ function parses(tokens: Tokens): Node {
         let right = parsex(tokens)
         if (left instanceof VariableNode) {
             return new AssignNode(left.name, right)
+        } else if (left instanceof IndexNode) {
+            return new IndexAssignNode(left.array, left.index, right)
         }
     }
 
