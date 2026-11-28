@@ -27,9 +27,29 @@ export const BINOPS: Record<string, (a: any, b: any) => any> = {
 // types
 export type Env = Record<string, any>
 export type RV = string | number | RV[]
+type Callable = (...args: any[]) => RV | void
 
 // exceptions
 class Break {}
+
+export class Return {
+    value!: RV | null
+
+    constructor(value: RV | void | null) {
+        this.value = value ?? null;
+    }
+}
+
+// function object
+export class Function {
+    params!: string[]
+    body!: Node[]
+    env!: Env
+
+    constructor(params: string[], body: Node[], env: Env) {
+        Object.assign(this, { params, body, env })
+    }
+}
 
 // node base
 export interface Node {
@@ -210,7 +230,64 @@ export class WhileNode implements Node {
 }
 
 export class BreakNode implements Node {
-    eval(env: Env): RV | void {
+    eval(env: Env): never {
         throw new Break()
+    }
+}
+
+// functional
+export class FunctionNode implements Node {
+    name!: string
+    params!: string[]
+    body!: Node[]
+
+    constructor(name: string, params: string[], body: Node[]) {
+        Object.assign(this, { name, params, body })
+    }
+
+    eval(env: Env): void {
+        env[this.name] = new Function(this.params, this.body, env)
+    }
+}
+
+export class CallNode implements Node {
+    name!: string
+    args!: Node[]
+
+    constructor(name: string, args: Node[]) {
+        Object.assign(this, { name, args })
+    }
+
+    eval(env: Env): RV | void {
+        if (!Object.hasOwn(env, this.name)) throw new Error(`Undefined function: '${this.name}'`)
+        const f = env[this.name]
+        const copy = <T>(v: T): T => (Array.isArray(v) ? structuredClone(v) : v)
+        const eargs = this.args.map((a) => a.eval(env))
+        if (typeof f === "function") return (f as Callable)(...eargs.map(copy))
+        if (f instanceof Function) {
+            if (this.args.length !== f.params.length) throw new Error(`Argument mismatch for ${this.name}`)
+            const lenv: Env = Object.fromEntries(Object.entries(f.env).map(([k, v]) => [k, copy(v)]))
+            f.params.forEach((p, i) => { lenv[p] = copy(eargs[i]) })
+            try {
+                for (const node of f.body) node.eval(lenv)
+            } catch (e) {
+                if (e instanceof Return) return e.value ?? undefined
+                throw e
+            }
+            return
+        }
+        throw new Error(`'${this.name}' is not a callable function`)
+    }
+}
+
+export class ReturnNode implements Node {
+    x!: Node | null
+
+    constructor(x: Node | null) {
+        Object.assign(this, { x })
+    }
+
+    eval(env: Env): never {
+        throw new Return(this.x ? this.x.eval(env) : null)
     }
 }

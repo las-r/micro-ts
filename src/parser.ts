@@ -13,7 +13,10 @@ import {
     IndexAssignNode, 
     IfNode,
     WhileNode,
-    BreakNode
+    BreakNode,
+    FunctionNode,
+    CallNode,
+    ReturnNode
 } from "./nodes.ts"
 
 // microts parser
@@ -34,7 +37,7 @@ function parsea(tokens: Tokens, index = true): Node {
     // array
     if (tokens.peek() === "[") {
         tokens.eat()
-        const items = []
+        const items: Node[] = []
         if (tokens.peek() !== "]") {
             items.push(parsex(tokens))
             while (tokens.peek() === ",") {
@@ -54,8 +57,8 @@ function parsea(tokens: Tokens, index = true): Node {
 
     // unary ops
     if (Object.hasOwn(UNOPS, tokens.peek())) {
-        let op = tokens.eat()
-        let a = parsea(tokens)
+        const op = tokens.eat()
+        const a = parsea(tokens, index)
         return new UnOpNode(op, a)
     }
 
@@ -64,28 +67,46 @@ function parsea(tokens: Tokens, index = true): Node {
         tokens.eat()
         let node = parsex(tokens)
         tokens.expect(")")
+        while (index && tokens.peek() === ":") {
+            tokens.eat()
+            const ix = parsea(tokens, false)
+            node = new IndexNode(node, ix)
+        }
         return node
     }
 
-    // literal and variable
+    // literal, variable, and function call
     const tok = tokens.eat()
-    const c = tok
     let node: Node
-    if (c.startsWith('"')) {
+    if (tok.startsWith('"')) {
         const unescaped = tok
             .slice(1, -1)
             .replace(/\\(.)/g, (_, ch: string) => ESCAPES[ch] ?? ch)
         node = new LiteralNode(unescaped)
-    } else if (/^\d+$/.test(c)) {
+    } else if (/^\d+(\.\d+)?$/.test(tok)) {
         node = new LiteralNode(Number(tok))
-    } else if (/^[a-zA-Z_]\w*$/.test(c)) {
-        node = new VariableNode(tok)
+    } else if (/^[a-zA-Z_]\w*$/.test(tok)) {
+        if (tokens.peek() === "(") {
+            tokens.eat()
+            const args: Node[] = []
+            if (tokens.peek() !== ")") {
+                args.push(parsex(tokens))
+                while (tokens.peek() === ",") {
+                    tokens.eat()
+                    args.push(parsex(tokens))
+                }
+            }
+            tokens.expect(")")
+            node = new CallNode(tok, args)
+        } else {
+            node = new VariableNode(tok)
+        }
     } else {
         throw new SyntaxError(`Unexpected token: '${tok}'`)
     }
 
     // indexing
-    while (index && tokens.peek() == ":") {
+    while (index && tokens.peek() === ":") {
         tokens.eat()
         const iexpr = parsea(tokens, false)
         node = new IndexNode(node, iexpr)
@@ -98,8 +119,8 @@ function parsea(tokens: Tokens, index = true): Node {
 function parsex(tokens: Tokens): Node {
     let a = parsea(tokens)
     while (tokens.canEat() && BINARYOPS.has(tokens.peek())) {
-        let op = tokens.eat()
-        let b = parsea(tokens)
+        const op = tokens.eat()
+        const b = parsea(tokens)
         a = new BinOpNode(a, op, b)
     }
     return a
@@ -111,19 +132,20 @@ function parses(tokens: Tokens): Node {
     if (tokens.peek() === "if" || tokens.peek() === "else if") {
         tokens.eat()
         const cond = parsex(tokens)
-        const body = []
+        const body: Node[] = []
         while (
-            tokens.canEat() && !(
-                tokens.peek() == "else if" || 
-                tokens.peek() == "else" || 
-                tokens.peek() == "end"
-            )
-        ) body.push(parses(tokens))
-        if (tokens.peek() == "else if") return new IfNode(cond, body, [parses(tokens)])
-        const ebody = []
-        if (tokens.peek() == "else") {
+            tokens.canEat() &&
+            !["else if", "else", "end"].includes(tokens.peek())
+        ) {
+            body.push(parses(tokens))
+        }
+        if (tokens.peek() === "else if") {
+            return new IfNode(cond, body, [parses(tokens)])
+        }
+        const ebody: Node[] = []
+        if (tokens.peek() === "else") {
             tokens.eat()
-            while (tokens.canEat() && tokens.peek() != "end") {
+            while (tokens.canEat() && tokens.peek() !== "end") {
                 ebody.push(parses(tokens))
             }
         }
@@ -132,11 +154,11 @@ function parses(tokens: Tokens): Node {
     }
 
     // while
-    if (tokens.peek() == "while") {
+    if (tokens.peek() === "while") {
         tokens.eat()
         const cond = parsex(tokens)
-        const body = []
-        while (tokens.canEat() && tokens.peek() != "end") {
+        const body: Node[] = []
+        while (tokens.canEat() && tokens.peek() !== "end") {
             body.push(parses(tokens))
         }
         tokens.expect("end")
@@ -144,30 +166,69 @@ function parses(tokens: Tokens): Node {
     }
 
     // break
-    if (tokens.peek() == "break") {
+    if (tokens.peek() === "break") {
         tokens.eat()
         return new BreakNode()
     }
-    
-    // assignment
-    let left = parsex(tokens)
-    if (tokens.peek() === "=") {
+
+    // function definition
+    if (tokens.peek() === "func") {
         tokens.eat()
-        let right = parsex(tokens)
-        if (left instanceof VariableNode) {
-            return new AssignNode(left.name, right)
-        } else if (left instanceof IndexNode) {
-            return new IndexAssignNode(left.array, left.index, right)
+        const name = tokens.eat()
+        const params: string[] = []
+        if (tokens.peek() === "(") {
+            tokens.eat()
+            if (tokens.peek() !== ")") {
+                params.push(tokens.eat())
+                while (tokens.peek() === ",") {
+                    tokens.eat()
+                    params.push(tokens.eat())
+                }
+            }
+            tokens.expect(")")
         }
+        const body: Node[] = []
+        while (tokens.canEat() && tokens.peek() !== "end") {
+            body.push(parses(tokens))
+        }
+        tokens.expect("end")
+        return new FunctionNode(name, params, body)
     }
 
-    // fallback
-    return left
+    // return
+    if (tokens.peek() === "return") {
+        tokens.eat()
+        let expr: Node | null = null
+        if (
+            tokens.canEat() &&
+            !["end", "if", "else", "while", "func"].includes(tokens.peek())
+        ) {
+            expr = parsex(tokens)
+        }
+        return new ReturnNode(expr)
+    }
+
+    // assignment
+    const lhs = parsex(tokens)
+    if (tokens.peek() === "=") {
+        tokens.eat()
+        const rhs = parsex(tokens)
+        if (lhs instanceof VariableNode) {
+            return new AssignNode(lhs.name, rhs)
+        }
+        if (lhs instanceof IndexNode) {
+            return new IndexAssignNode(lhs.array, lhs.index, rhs)
+        }
+        throw new SyntaxError("Invalid assignment target")
+    }
+
+    // fallback expression
+    return lhs
 }
 
-// source
+// parser
 export function parse(tokens: Tokens): Node[] {
-    let nodes: Node[] = []
+    const nodes: Node[] = []
     while (tokens.canEat()) {
         nodes.push(parses(tokens))
     }
