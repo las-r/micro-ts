@@ -1,9 +1,19 @@
 import { Tokens } from "./lexer.ts"
 import { 
-    UNOPS, BINOPS, type Node, 
-    LiteralNode, VariableNode, AssignNode, 
-    UnOpNode, BinOpNode, ArrayNode, 
-    IndexNode, IndexAssignNode 
+    UNOPS, 
+    BINOPS, 
+    type Node, 
+    LiteralNode, 
+    VariableNode, 
+    AssignNode, 
+    UnOpNode, 
+    BinOpNode, 
+    ArrayNode, 
+    IndexNode, 
+    IndexAssignNode, 
+    IfNode,
+    WhileNode,
+    BreakNode
 } from "./nodes.ts"
 
 // microts parser
@@ -44,7 +54,7 @@ function parsea(tokens: Tokens, index = true): Node {
 
     // unary ops
     if (Object.hasOwn(UNOPS, tokens.peek())) {
-        let op = tokens.peek()
+        let op = tokens.eat()
         let a = parsea(tokens)
         return new UnOpNode(op, a)
     }
@@ -61,17 +71,17 @@ function parsea(tokens: Tokens, index = true): Node {
     const tok = tokens.eat()
     const c = tok
     let node: Node
-    if (c === '"') {
+    if (c.startsWith('"')) {
         const unescaped = tok
             .slice(1, -1)
             .replace(/\\(.)/g, (_, ch: string) => ESCAPES[ch] ?? ch)
         node = new LiteralNode(unescaped)
-    } else if (/^\d$/.test(c)) {
+    } else if (/^\d+$/.test(c)) {
         node = new LiteralNode(Number(tok))
-    } else if (/^[a-zA-Z_]$/.test(c)) {
+    } else if (/^[a-zA-Z_]\w*$/.test(c)) {
         node = new VariableNode(tok)
     } else {
-        throw new SyntaxError(`Unexpected token: ${tok}`)
+        throw new SyntaxError(`Unexpected token: '${tok}'`)
     }
 
     // indexing
@@ -97,6 +107,48 @@ function parsex(tokens: Tokens): Node {
 
 // statement
 function parses(tokens: Tokens): Node {
+    // if
+    if (tokens.peek() === "if" || tokens.peek() === "else if") {
+        tokens.eat()
+        const cond = parsex(tokens)
+        const body = []
+        while (
+            tokens.canEat() && !(
+                tokens.peek() == "else if" || 
+                tokens.peek() == "else" || 
+                tokens.peek() == "end"
+            )
+        ) body.push(parses(tokens))
+        if (tokens.peek() == "else if") return new IfNode(cond, body, [parses(tokens)])
+        const ebody = []
+        if (tokens.peek() == "else") {
+            tokens.eat()
+            while (tokens.canEat() && tokens.peek() != "end") {
+                ebody.push(parses(tokens))
+            }
+        }
+        tokens.expect("end")
+        return new IfNode(cond, body, ebody)
+    }
+
+    // while
+    if (tokens.peek() == "while") {
+        tokens.eat()
+        const cond = parsex(tokens)
+        const body = []
+        while (tokens.canEat() && tokens.peek() != "end") {
+            body.push(parses(tokens))
+        }
+        tokens.expect("end")
+        return new WhileNode(cond, body)
+    }
+
+    // break
+    if (tokens.peek() == "break") {
+        tokens.eat()
+        return new BreakNode()
+    }
+    
     // assignment
     let left = parsex(tokens)
     if (tokens.peek() === "=") {

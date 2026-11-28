@@ -24,11 +24,14 @@ export const BINOPS: Record<string, (a: any, b: any) => any> = {
     "<": (a, b) => Number(a < b),
 }
 
-// environment type
+// types
 export type Env = Record<string, any>
 export type RV = string | number | RV[]
 
-// node base class
+// exceptions
+class Break {}
+
+// node base
 export interface Node {
     eval(env: Env): RV | void
 }
@@ -90,7 +93,7 @@ export class UnOpNode implements Node {
         if (Object.hasOwn(UNOPS, this.op)) {
             return UNOPS[this.op](this.a.eval(env))
         }
-        throw new Error(`Unknown unary operator: ${this.op}`)
+        throw new Error(`Unknown unary operator: '${this.op}'`)
     }
 }
 
@@ -111,7 +114,7 @@ export class BinOpNode implements Node {
         if (Object.hasOwn(BINOPS, this.op)) {
             return BINOPS[this.op](a, b)
         }
-        throw new Error(`Unknown binary operator: ${this.op}`)
+        throw new Error(`Unknown binary operator: '${this.op}'`)
     }
 }
 
@@ -164,5 +167,50 @@ export class IndexAssignNode implements Node {
             return
         }
         throw new Error("Invalid index assignment")
+    }
+}
+
+// control flow
+export class IfNode implements Node {
+    cond!: Node
+    body!: Node[]
+    ebody!: Node[]
+
+    constructor(cond: Node, body: Node[], ebody: Node[]) {
+        Object.assign(this, { cond, body, ebody })
+    }
+
+    eval(env: Env): void {
+        if (this.cond.eval(env) !== 0) {
+            for (const n of this.body) n.eval(env)
+        } else {
+            for (const n of this.ebody) n.eval(env)
+        }
+    }
+}
+
+export class WhileNode implements Node {
+    cond!: Node
+    body!: Node[]
+
+    constructor(cond: Node, body: Node[]) {
+        Object.assign(this, { cond, body})
+    }
+
+    eval(env: Env): void {
+        while (this.cond.eval(env) !== 0) {
+            try {
+                for (const n of this.body) n.eval(env)
+            } catch (e) {
+                if (e instanceof Break) break 
+                else throw e
+            }
+        }
+    }
+}
+
+export class BreakNode implements Node {
+    eval(env: Env): RV | void {
+        throw new Break()
     }
 }
