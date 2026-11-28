@@ -25,7 +25,7 @@ export const BINOPS: Record<string, (a: any, b: any) => any> = {
 }
 
 // environment type
-type Env = Record<string, any>
+export type Env = Record<string, any>
 
 // node base class
 export interface Node {
@@ -34,9 +34,11 @@ export interface Node {
 
 // literal
 export class LiteralNode implements Node {
-    constructor(
-        public v: any
-    ) {}
+    v!: any
+
+    constructor(v: any) {
+        Object.assign(this, { v })
+    }
     
     eval(env: Env): any {
         return this.v
@@ -45,9 +47,11 @@ export class LiteralNode implements Node {
 
 // variable
 export class VariableNode implements Node {
-    constructor(
-        public name: string
-    ) {}
+    name!: string
+
+    constructor(name: string) {
+        Object.assign(this, { name })
+    }
     
     eval(env: Env): any {
         if (Object.hasOwn(env, this.name)) return env[this.name]
@@ -56,10 +60,12 @@ export class VariableNode implements Node {
 }
 
 export class AssignNode implements Node {
-    constructor(
-        public name: string, 
-        public value: Node
-    ) {}
+    name!: string
+    value!: Node
+
+    constructor(name: string, value: Node) {
+        Object.assign(this, { name, value })
+    }
 
     eval(env: Env): any {
         let value = this.value.eval(env)
@@ -72,10 +78,12 @@ export class AssignNode implements Node {
 
 // operators
 export class UnOpNode implements Node {
-    constructor(
-        public op: string,
-        public a: Node
-    ) {}
+    op!: string
+    a!: Node
+
+    constructor(op: string, a: Node) {
+        Object.assign(this, { op, a })
+    }
     
     eval(env: Env): any {
         if (Object.hasOwn(UNOPS, this.op)) {
@@ -86,11 +94,13 @@ export class UnOpNode implements Node {
 }
 
 export class BinOpNode implements Node {
-    constructor(
-        public a: Node,
-        public op: string,
-        public b: Node
-    ) {}
+    a!: Node
+    op!: string
+    b!: Node
+
+    constructor(a: Node, op: string, b: Node) {
+        Object.assign(this, { a, op, b })
+    }
     
     eval(env: Env): any {
         let a = this.a.eval(env)
