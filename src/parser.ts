@@ -16,7 +16,8 @@ import {
     BreakNode,
     FunctionNode,
     CallNode,
-    ReturnNode
+    ReturnNode,
+    ImportNode
 } from "./nodes.ts"
 
 // microts parser
@@ -206,6 +207,13 @@ function parses(tokens: Tokens): Node {
             expr = parsex(tokens)
         }
         return new ReturnNode(expr)
+    }
+
+    // import
+    if (tokens.peek() === "import") {
+        tokens.eat()
+        const path = parsex(tokens)
+        return new ImportNode(path)
     }
 
     // assignment
