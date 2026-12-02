@@ -74,6 +74,4 @@ const env: Env = {
     "__file": path.resolve(file)
 }
 
-for (const n of nodes) {
-    n.eval(env)
-}
+for (const n of nodes) n.eval(env)
