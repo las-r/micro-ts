@@ -1,4 +1,5 @@
 import * as fs from "node:fs"
+import * as path from "node:path";
 import * as lexer from "./lexer.ts"
 import * as parser from "./parser.ts"
 import { type Env, type RV, Function as MicroFunction } from "./nodes.ts"
@@ -54,7 +55,7 @@ function del(a: RV[], i: number): RV[] {
 // entry point
 const file = process.argv[2]
 if (!file) {
-    console.error("usage: node src/main.ts <file.mic>")
+    console.error("usage: microts <file.mic>")
     process.exit(1)
 }
 const code = fs.readFileSync(file, "utf-8")
@@ -70,6 +71,7 @@ const env: Env = {
     len: (a: string | RV[]) => a.length,
     add,
     del,
+    "__file": path.resolve(file)
 }
 
 for (const n of nodes) {
