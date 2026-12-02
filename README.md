@@ -1,8 +1,6 @@
 # micro-ts
 A [micro](https://github.com/las-r/micro) interpreter written in TypeScript.
 
-This interpreter lacks `import` capabilities.
-
 ## Getting Started
 Install the latest `microts.exe` from the [releases](https://github.com/las-r/micro-ts/releases).
 
