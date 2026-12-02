@@ -10,9 +10,7 @@ Then, with `microts.exe` in your working directory:
 ```
 
 ## Building
-Prerequisites:
-- [Git](https://git-scm.com)
-- [Bun](https://bun.com)
+Prerequisites: [Git](https://git-scm.com), [Bun](https://bun.com)
 
 ```sh
 git clone https://github.com/las-r/micro-ts
