@@ -1,3 +1,8 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as lexer from "./lexer.ts"
+import * as parser from "./parser.ts"
+
 // microts nodes
 // by las-r
 
@@ -289,5 +294,33 @@ export class ReturnNode implements Node {
 
     eval(env: Env): never {
         throw new Return(this.x ? this.x.eval(env) : null)
+    }
+}
+
+// import
+export class ImportNode implements Node {
+    path!: Node
+
+    constructor(path: Node) {
+        Object.assign(this, { path })
+    }
+
+    eval(env: Env): void {
+        const target = this.path.eval(env);
+        if (typeof target !== "string") {
+            throw new Error("Import path must be a string")
+        }
+        const base = path.dirname(env["__file"])
+        const res = path.resolve(base, target)
+        const source = fs.readFileSync(res, "utf-8")
+        const tokens = lexer.tokenize(source)
+        const nodes = parser.parse(tokens)
+        const prevf = env["__file"]
+        env["__file"] = res
+        try {
+            for (const n of nodes) n.eval(env)
+        } finally {
+            env["__file"] = prevf
+        }
     }
 }
