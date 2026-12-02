@@ -7,7 +7,7 @@ const REGEX = new RegExp(
         /(?<COMMENT>\/\/[^\n]*)/.source,
         /(?<NUMBER>\d+(?:\.\d+)?)/.source,
         /(?<STRING>"(?:\\.|[^"\\])*")/.source,
-        /(?<KEYWORD>\b(?:end|if|else[ \t]+if|else|while|func|break|return)\b)/.source,
+        /(?<KEYWORD>\b(?:end|if|else[ \t]+if|else|while|func|break|return|import)\b)/.source,
         /(?<OPER>==|!=|<=|>=|&&|\|\||[+\-*/%<>~&\|^()!:=,\[\]])/.source,
         /(?<IDENT>[a-zA-Z_]\w*)/.source,
         /(?<SKIP>[ \t\r\n]+)/.source,
