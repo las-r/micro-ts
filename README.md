@@ -9,6 +9,8 @@ Then, with `microts.exe` in your working directory:
 .\microts yourfile.mic
 ```
 
+Alternatively, you can also add the directory of `microts.exe` into your path.
+
 ## Building
 Prerequisites: [Git](https://git-scm.com), [Bun](https://bun.com)
 
