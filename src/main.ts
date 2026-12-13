@@ -64,7 +64,7 @@ const tokens = lexer.tokenize(code)
 const nodes = parser.parse(tokens)
 
 const env: Env = {
-    print: (x: RV) => console.log(x),
+    print: (x: RV) => console.log(typeof x === "string" ? x : JSON.stringify(x)),
     input: (p: string = "") => readLineSync(p),
     type: typename,
     conv,
